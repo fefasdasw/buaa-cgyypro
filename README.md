@@ -3,6 +3,10 @@
 > 在 [ykeon46/cgyy](https://github.com/ykeon46/cgyy) 的 **Windows 版**基础上，我把“查空场 + 提交”从浏览器页面改成了 **纯 HTTP API 直连**；纯 API 的实现思路参考 [wanghao6736/BH_CGYY](https://github.com/wanghao6736/BH_CGYY)（MIT）。
 > 原作者做的是 Linux、含微信小程序等的完整项目，与本仓库的 Windows 使用无关，相关内容见文末说明。
 
+## 本项目基于两个开源仓库实现
+1. **[ykeon46/cgyy](https://github.com/ykeon46/cgyy)** —— 基础项目：登录、验证码模型、付款、手机推送、Windows 适配均沿用/来自此处。
+2. **[wanghao6736/BH_CGYY](https://github.com/wanghao6736/BH_CGYY)**（MIT License）—— **纯 API 直连（查空场 / 提交）的实现思路参考**自此仓库。
+
 ## 本人做了什么（相对 cgyy 的 Windows 版）
 沿用上者（cgyy Windows 版）的登录 / 验证码模型 / 付款 / **手机推送**；**新增**：
 - `fast_api.py`：纯 API 直连引擎——请求签名、`day/info` 查空场、点选验证码（AES-ECB）、`orderPin`（AES-CBC）、`order/submit` 下单；不启动浏览器渲染。
