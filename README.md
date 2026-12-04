@@ -19,12 +19,75 @@
 - 可勾选“唤醒计算机运行此任务”；输出写到 `artifacts/daily/task_run.log`。
 
 ## 快速开始（Windows）
-1. `pip install -r requirements.txt requirements-captcha.txt`
-2. 放验证码模型到 `artifacts/Text_select_captcha/model/`
-3. `artifacts/web/config.example.yaml` → `config.yaml`，填账号 / 手机；保持 `fast_api: true`
-4. 自检（只读、不下单）：`run_probe.bat`
-5. 正式：`run_daily_debug.bat` 或 Windows 计划任务
-6. 推送：设置 `CGYY_NOTIFY_URL`（Server酱）
+
+### 0. 环境要求
+- Windows 10 / 11，**Python 3.10+**（本项目在 3.13 实测）；
+- 必须在 **校园网 / 学校 VPN** 下运行（内网系统）。
+
+### 1. 安装依赖
+```bat
+python -m venv .venv && .venv\Scripts\activate
+pip install -r requirements.txt
+pip install -r requirements-captcha.txt
+python -m playwright install chromium
+```
+
+### 2. 放置验证码模型
+```
+artifacts/Text_select_captcha/
+  src/captcha.py
+  model/best_v3.onnx
+  model/pre_model_v7.onnx
+```
+（本仓库已含；缺失请补齐。）
+
+### 3. 复制并编辑配置
+```bat
+copy artifacts\web\config.example.yaml artifacts\web\config.yaml
+```
+主要字段：
+
+| 字段 | 含义 |
+|---|---|
+| `account_username` / `sso.user` / `sso.passwd` | 学号 / 密码（建议用环境变量）|
+| `venue` / `venues` | 场馆全名 |
+| `reserve_time` | 想约的小时，如 `[16]`；多个=要求同场地连续全空 |
+| `days_ahead` | `2`=后天 |
+| `priority` | 场地号偏好 |
+| `candidates` | 同伴候选序号，`[]`=不带 |
+| `phone` | 手机号 |
+| `daily_schedule` | 登录/开抢/截止时刻（06:05 / 07:00 / 08:00）|
+| **`fast_api`** | **`true` 开启纯 API 加速（推荐）**；`false` 则用原页面流程 |
+| `fast_api_sites` | 场馆名 → `venueSiteId` 映射（如主馆羽毛球=38）|
+| `fast_api_orderpin_key` / `_iv` | orderPin 的 AES-CBC 密钥/IV（已内置默认值）|
+| `max_pay_amount` | 单笔付款上限 |
+
+> 说明：`fast_api: true` 时，查空场/验证码/提交都走纯 API；**任一步异常会自动回退到原页面流程**（更稳）。
+
+### 4. 登录凭据 / 微信推送
+```bat
+set BUAA_SSO_USER=你的学号
+set BUAA_SSO_PASSWORD=你的密码
+set CGYY_NOTIFY_URL=https://sctapi.ftqq.com/你的SendKey.send
+```
+
+### 5. 纯 API 自检（只读，不下单）
+```bat
+run_probe.bat
+```
+会打印：站点信息、当天各时段可约场地数、验证码识别是否通过 —— 用来确认 `venueSiteId`、签名、登录都正常。
+
+### 6. 正式运行
+- **手动 / 调试**：`run_daily_debug.bat`（可见终端，默认走纯 API）；
+- **网页控制台**：`run_web.bat` → `http://127.0.0.1:8765`；
+- **每天自动**：用「任务计划程序」调用 `run_daily.bat`（见上方“定时任务”）。
+
+### 常见问题
+- **`run_probe.bat` 里站点信息不对**：改 `fast_api_sites` 里对应场馆的 `venueSiteId`（可先用 `python fast_api.py --site 38 ...` 试）。
+- **提交报“验证码非法校验”**：说明人机延时被去掉或太短，保持默认 1~2.5s。
+- **到点没反应**：任务里用 python 绝对路径（裸 `python` 命中商店 stub）。
+- **提示“存在未支付订单”**：先去“我的订单”取消旧的未付单。
+- **中文乱码**：以 UTF-8 运行（脚本已设 `PYTHONUTF8=1`）。
 
 ## 归属与声明
 - 基于 ykeon46/cgyy（保留署名与 LICENSE）；纯 API 参考 wanghao6736/BH_CGYY（MIT）。
