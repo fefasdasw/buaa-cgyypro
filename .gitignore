@@ -1,0 +1,16 @@
+# --- 敏感/运行时，禁止提交 ---
+.env
+artifacts/auth/
+artifacts/daily/
+artifacts/web/jobs/
+artifacts/web/accounts/
+artifacts/web/config.yaml
+artifacts/web/session-worker.log
+configs/local.yaml
+*.log
+*.tmp
+__pycache__/
+*.pyc
+.venv/
+# 保留示例
+!artifacts/web/config.example.yaml

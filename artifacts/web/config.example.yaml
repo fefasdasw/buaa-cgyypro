@@ -1,0 +1,30 @@
+# 复制为 config.yaml 后填写；切勿提交真实账号/密码/手机。
+account_username: 'YOUR_STUDENT_ID'
+candidates:
+- 1
+daily_schedule:
+  keep_alive_seconds: 300
+  login_at: '06:05:00'
+  release_at: '07:00:00'
+  stop_at: '08:00:00'
+days_ahead: 2
+availability_retry_seconds: 5
+fast: true
+fast_api: true
+fast_api_sites:
+  学院路校区-体育馆主馆-羽毛球: 38
+  学院路校区-体育馆训练馆(副馆)-羽毛球: 39
+fast_api_orderpin_key: 'c1h2i5n6g2o2k4a7'
+fast_api_orderpin_iv: 'C2H3I4N5G2O3K1E4'
+max_pay_amount: '70.00'
+phone: ''
+priority: [12, 11, 10]
+remember_session: true
+reserve_date: ''
+reserve_time: [16]
+sso:
+  passwd: ''
+  user: ''
+venue: 学院路校区-体育馆主馆-羽毛球
+venues:
+- 学院路校区-体育馆主馆-羽毛球
