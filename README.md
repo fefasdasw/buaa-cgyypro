@@ -24,6 +24,12 @@
 5. 正式：`run_daily_debug.bat` 或 Windows 计划任务
 6. 推送：设置 `CGYY_NOTIFY_URL`（Server酱）
 
+## 定时任务（Windows 计划任务）
+Windows 没有 cron/systemd，**每日自动抢只能用「任务计划程序」实现**（替代原版 Linux 的 systemd）：
+- 「任务计划程序」→ 新建任务 → 触发器「每天 06:00」→ 操作指向 `run_daily.bat`（工作目录设为项目目录）；
+- **务必用 python 绝对路径**（裸 `python` 在任务上下文会命中应用商店 stub，导致“任务跑了却什么也没干”）；
+- 可勾选“唤醒计算机运行此任务”；输出写在 `artifacts/daily/task_run.log`。
+
 ## 归属与声明
 - 基于 ykeon46/cgyy（保留署名与 LICENSE）；纯 API 参考 wanghao6736/BH_CGYY（MIT）。
 - 仅供本人在校正常预约、学习交流；请遵守学校规定，勿用于违规抢票、倒卖或任何滥用。
