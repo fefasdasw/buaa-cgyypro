@@ -1,13 +1,11 @@
 # 北航场馆预约 · 纯 API 加速版（BH_cgyy）
 
-> 在 [ykeon46/cgyy](https://github.com/ykeon46/cgyy) 的 Windows 版基础上，把“查空场 + 提交”改成纯 HTTP API 直连（思路参考 [wanghao6736/BH_CGYY](https://github.com/wanghao6736/BH_CGYY)）。
-
 ## 本项目基于两个开源仓库实现
 1. **[ykeon46/cgyy](https://github.com/ykeon46/cgyy)** —— 基础项目：登录、验证码模型、付款、手机推送、Windows 适配。
 2. **[wanghao6736/BH_CGYY](https://github.com/wanghao6736/BH_CGYY)**（MIT License）—— 纯 API 直连（查空场 / 提交）的实现思路参考。
 
-## 本人做了什么
-沿用基础项目的登录 / 验证码 / 付款 / 手机推送；**新增**：
+## 主要特性
+沿用基础项目的登录 / 验证码 / 付款 / 手机推送；并新增：
 - `fast_api.py`：纯 API 直连引擎——请求签名、`day/info` 查空场、点选验证码（AES-ECB）、`orderPin`（AES-CBC）、`order/submit` 下单；不启动浏览器渲染。
 - **关键细节：`captcha/get → captcha/check` 之间必须间隔 1~2.5s 的“人机延时”**（否则 `/check` 过、`/submit` 会判“验证码非法校验”）。
 - 查空场 / 提交不再“整页刷新 + DOM 读表 + 翻页”，速度更快、更稳；抢场后再出付款入口。
