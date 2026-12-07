@@ -28,3 +28,9 @@ sso:
 venue: 学院路校区-体育馆主馆-羽毛球
 venues:
 - 学院路校区-体育馆主馆-羽毛球
+
+# ---- 协议化数字人民币付款（可选，默认关闭；详见 README_digital_rmb.md）----
+auto_pay: false
+cashier_cookie: ''
+ecny_payway_name: '数字人民币'
+ecny_code: ''
