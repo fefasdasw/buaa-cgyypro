@@ -389,6 +389,13 @@ class FastClient:
             return sd
         raise FastApiError(f"submit 未成功: {sub.get('code')} {sub.get('message')}", order_created=False)
 
+    def order_detail(self, trade_no: str) -> dict:
+        return self.api("/api/venue/finances/order/detail", {"venueTradeNo": trade_no}, "GET")
+
+    def order_pay(self, trade_no: str, pay_type: int = 13, is_app: int = 0) -> dict:
+        return self.api("/api/venue/finances/order/pay",
+                        {"payType": pay_type, "venueTradeNo": trade_no, "isApp": is_app}, "POST")
+
     # ---------------- 独立 CAS 登录（供 probe / 无浏览器场景） ----------------
     def login_cas(self, user: str, password: str) -> str:
         url = "https://sso.buaa.edu.cn/login?service=" + requests.utils.quote(self.base + "/sso/manageLogin", safe="")
