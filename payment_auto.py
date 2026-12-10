@@ -127,19 +127,33 @@ class CashierPay:
                           timeout=self.timeout).text
 
 
-def _pick_ecny(payways: list, ecny_name: str):
-    """从支付方式里挑"数字人民币"。返回 (item or None, all_names)."""
-    names = []
+def _pick_ecny(payways: list, ecny_name: str = ""):
+    """挑选数字人民币支付方式，优先"子钱包/token(被扫)"，其次"H5/其它数字人民币"。
+    返回 (item or None, all_names).
+    典型：ecpay_token='数字人民币子钱包支付'(被扫/子钱包，如招商银行钱包)，
+         ecpay_wap='数字人民币H5支付'(网页授权)。"""
+    items = []
     for it in payways or []:
         nm = str(it.get("name") or "")
         txt = str(it.get("text") or "") + str(it.get("description") or "")
-        names.append(nm)
-        if ecny_name and (ecny_name in nm or ecny_name in txt):
-            return it, names
+        items.append((it, nm, txt))
+    all_names = [nm for _, nm, _ in items]
+    # 1) 显式指定名字命中
+    if ecny_name:
+        for it, nm, txt in items:
+            if ecny_name in nm or ecny_name in txt:
+                return it, all_names
+    # 2) 优先子钱包/token（被扫）
+    for it, nm, txt in items:
         low = (nm + txt).lower()
-        if any(k in low for k in ("数字人民币", "ecny", "ecny", "digital", "数币", "rmb")):
-            return it, names
-    return None, names
+        if ("子钱包" in (nm + txt)) or nm == "ecpay_token" or ("token" in low and "ecpay" in low):
+            return it, all_names
+    # 3) 其它数字人民币（H5 等）兜底
+    for it, nm, txt in items:
+        low = (nm + txt).lower()
+        if any(k in (nm + txt) for k in ("数字人民币", "数币")) or "ecpay" in low or "ecny" in low:
+            return it, all_names
+    return None, all_names
 
 
 def auto_pay(*, school_pay_url: str, user: str = "", password: str = "", cookie_header: str = "",
