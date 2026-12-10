@@ -211,12 +211,22 @@ class BookingJob:
                             raise RuntimeError('order/pay 无 schoolPayUrl: %s' % json.dumps(pi, ensure_ascii=False)[:160])
                         self.status('awaiting_payment', venue=venue, court=chosen[0]['court'], trade_no=data['tradeNo'],
                                     message='订单已生成，尝试协议化(数字人民币)付款。')
+                        # 付款码支持从 config 或文件 artifacts/web/ecny_code.txt 读取（轮换时更新文件即可）
+                        _ecc = self.config.get('ecny_code', '') or ''
+                        if not _ecc:
+                            try:
+                                import pathlib as _pl
+                                _pf = _pl.Path('artifacts/web/ecny_code.txt')
+                                if _pf.exists():
+                                    _ecc = _pf.read_text(encoding='utf-8').strip()
+                            except Exception:
+                                pass
                         res = _auto_pay(school_pay_url=spurl,
                                         user=self.config.get('account_username', ''),
                                         password=(self.config.get('sso') or {}).get('passwd') or _os.getenv('BUAA_SSO_PASSWORD', ''),
                                         cookie_header=self.config.get('cashier_cookie', ''),
                                         ecny_name=self.config.get('ecny_payway_name', '数字人民币'),
-                                        ecny_code=self.config.get('ecny_code', ''),
+                                        ecny_code=_ecc,
                                         phone=self.config.get('phone', ''))
                         LOG.info('协议化付款结果: %s', json.dumps({k: res.get(k) for k in ('paid','way','deeplink','ways','error')}, ensure_ascii=False)[:300])
                         if res.get('paid'):
