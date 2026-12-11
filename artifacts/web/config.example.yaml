@@ -29,8 +29,12 @@ venue: 学院路校区-体育馆主馆-羽毛球
 venues:
 - 学院路校区-体育馆主馆-羽毛球
 
-# ---- 协议化数字人民币付款（可选，默认关闭；详见 README_digital_rmb.md）----
+# ---- 直接免密支付（自动化收银台；钱包已开免密+绑卡，推荐，详见 README_digital_rmb.md）----
+direct_pay: false
+direct_pay_wallet: '招商银行钱包'
+
+# ---- 纯 HTTP 协议化数字人民币付款（可选；用付款码 ecCode 被扫）----
 auto_pay: false
 cashier_cookie: ''
-ecny_payway_name: '数字人民币'
+ecny_payway_name: '数字人民币子钱包支付'
 ecny_code: ''
