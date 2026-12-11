@@ -64,6 +64,8 @@ direct_pay_wallet: '招商银行钱包'
   python payment_browser.py --school-pay-url "https://cashier.cc-pay.cn/cashier?id=..&channel=BUAASSO" --wallet 招商银行钱包 --user 学号 --password 密码 --headed
   ```
 
+> ✅ 已实测跑通：纯 API 抢场 → 浏览器自动打开收银台 → 数币钱包支付 → 招商银行钱包 → 确认 → **免密扣款成功** → `payStatus=2` 到账。
+
 ## 七、现状
 - 代码框架与协议调用已实现（`payment_auto.py` + `fast_api.order_pay/order_detail` + 抢到后自动付款分支，`auto_pay` 开关，失败回退官方入口）。
 - **真机验证**需在有真实订单时，用你的收银台会话/付款码测试（钱包授权无法由脚本代替）。
