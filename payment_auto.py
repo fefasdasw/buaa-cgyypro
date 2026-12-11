@@ -127,6 +127,19 @@ class CashierPay:
                           timeout=self.timeout).text
 
 
+def cashier_cookie_list(school_pay_url: str, user: str, password: str):
+    """后端 SSO 登录拿收银台 cookie，返回 Playwright add_cookies 可用的列表。"""
+    cp = CashierPay()
+    ok = cp.bootstrap_cas(school_pay_url, user, password)
+    if not ok:
+        return []
+    out = []
+    for c in cp.s.cookies:
+        out.append({"name": c.name, "value": c.value,
+                    "domain": c.domain or "cashier.cc-pay.cn", "path": c.path or "/"})
+    return out
+
+
 def _pick_ecny(payways: list, ecny_name: str = ""):
     """挑选数字人民币支付方式，优先"子钱包/token(被扫)"，其次"H5/其它数字人民币"。
     返回 (item or None, all_names).
