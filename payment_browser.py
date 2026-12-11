@@ -17,6 +17,32 @@ import time
 LOG = logging.getLogger('cgyy')
 
 
+def _click_visible(page, name, timeout=6000):
+    """点可见元素：优先 role=tab/button，其次按文本（逐个取可见的点击）。"""
+    makers = [
+        lambda: page.get_by_role('tab', name=name),
+        lambda: page.get_by_role('button', name=name),
+        lambda: page.get_by_text(name, exact=True),
+        lambda: page.get_by_text(name),
+    ]
+    for make in makers:
+        try:
+            loc = make()
+            n = loc.count()
+        except Exception:
+            continue
+        for i in range(n):
+            el = loc.nth(i)
+            try:
+                if el.is_visible():
+                    el.scroll_into_view_if_needed(timeout=2000)
+                    el.click(timeout=timeout)
+                    return True
+            except Exception:
+                continue
+    return False
+
+
 def _try_click(page, texts, timeout=8000):
     """按可见文本依次尝试点击。"""
     for t in texts:
@@ -39,53 +65,99 @@ def _try_click(page, texts, timeout=8000):
 
 def _sso_login_if_needed(page, user, password):
     try:
-        if page.locator('#username').count() or 'sso.buaa.edu.cn' in (page.url or '') or 'CAS' in (page.title() or ''):
-            try:
-                page.fill('#username', user, timeout=8000)
-                page.fill('#password', password, timeout=8000)
-            except Exception:
-                try:
-                    page.fill('input[name="username"]', user, timeout=8000)
-                    page.fill('input[name="password"]', password, timeout=8000)
-                except Exception:
-                    pass
-            for sel in ['button[type="submit"]', 'input[type="submit"]', 'button:has-text("登录")', '.login-btn', '#login']:
-                try:
-                    if page.locator(sel).count():
-                        page.locator(sel).first.click(timeout=8000)
-                        break
-                except Exception:
-                    continue
-            try:
-                page.wait_for_load_state('networkidle', timeout=20000)
-            except Exception:
-                pass
-    except Exception as e:
-        LOG.debug("sso login 步骤异常: %s", e)
+        page.wait_for_load_state('domcontentloaded', timeout=15000)
+    except Exception:
+        pass
+    filled = False
+    for idsel in ['#username', 'input[name="username"]', 'input[name="j_username"]',
+                  'input[placeholder*="student"]', 'input[placeholder*="学号"]', 'input[placeholder*="工号"]',
+                  'input[placeholder*="ID"]']:
+        try:
+            loc = page.locator(idsel)
+            if loc.count():
+                loc.first.fill(user, timeout=5000); filled = True; break
+        except Exception:
+            pass
+    for pwsel in ['#password', 'input[name="password"]', 'input[name="j_password"]',
+                  'input[type="password"]', 'input[placeholder*="password"]', 'input[placeholder*="密码"]']:
+        try:
+            loc = page.locator(pwsel)
+            if loc.count():
+                loc.first.fill(password, timeout=5000); break
+        except Exception:
+            pass
+    if not filled:
+        return
+    for bsel in ['button:has-text("Sign In")', 'button:has-text("登录")', 'button:has-text("登 录")',
+                 'button[type="submit"]', 'input[type="submit"]', '.ivu-btn-primary', '.ant-btn-primary', 'text=Sign In']:
+        try:
+            loc = page.locator(bsel)
+            if loc.count():
+                loc.first.click(timeout=6000); break
+        except Exception:
+            pass
+    try:
+        page.wait_for_load_state('networkidle', timeout=25000)
+    except Exception:
+        pass
 
 
 def direct_pay(context, school_pay_url, *, wallet_name='招商银行钱包', user='', password='',
-               timeout=90000, screenshot_path=None):
+               cookie_list=None, timeout=90000, screenshot_path=None):
     """在给定浏览器 context 里新开页面完成"直接免密支付"。返回 (ok: bool, msg: str)。"""
+    # 优先：后端 SSO 登录拿收银台 cookie 注入浏览器，绕过“航财通”登录页
+    if cookie_list is None and user and password:
+        try:
+            from payment_auto import cashier_cookie_list
+            cookie_list = cashier_cookie_list(school_pay_url, user, password)
+            LOG.info("后端登录取得收银台 cookie 数: %d", len(cookie_list or []))
+        except Exception as e:
+            LOG.warning("后端登录取 cookie 失败: %s", e)
+    if cookie_list:
+        try:
+            context.add_cookies(cookie_list)
+        except Exception as e:
+            LOG.warning("注入 cookie 失败: %s", e)
     page = context.new_page()
     page.set_default_timeout(timeout)
     try:
         page.goto(school_pay_url, wait_until='domcontentloaded', timeout=60000)
         _sso_login_if_needed(page, user, password)
+        # 登录后若还没到收银台，再进一次
+        if not (page.get_by_text('数币钱包支付').count() or page.get_by_text('应付金额').count()):
+            try:
+                page.goto(school_pay_url, wait_until='domcontentloaded', timeout=60000)
+            except Exception:
+                pass
         # 等收银台渲染
-        for _ in range(30):
+        for _ in range(40):
             if page.get_by_text('数币钱包支付').count() or page.get_by_text('应付金额').count():
                 break
             page.wait_for_timeout(500)
         # 点"数币钱包支付"页签
-        if not _try_click(page, ['数币钱包支付', '数币钱包'], timeout=8000):
-            # 也许默认就在扫码页，尝试找 tab
+        try:
+            page.wait_for_selector('text=数币钱包支付', timeout=15000)
+        except Exception:
+            pass
+        clicked_tab = False
+        for _ in range(10):
+            if _click_visible(page, '数币钱包支付'):
+                clicked_tab = True
+                break
+            page.wait_for_timeout(500)
+        if not clicked_tab:
             LOG.warning("未找到“数币钱包支付”页签")
-        page.wait_for_timeout(600)
+        page.wait_for_timeout(1200)
         # 点指定钱包
-        if not _try_click(page, [wallet_name], timeout=8000):
+        clicked_wallet = False
+        for _ in range(15):
+            if _click_visible(page, wallet_name):
+                clicked_wallet = True
+                break
+            page.wait_for_timeout(500)
+        if not clicked_wallet:
             raise RuntimeError("未找到钱包：%s" % wallet_name)
-        page.wait_for_timeout(500)
+        page.wait_for_timeout(800)
         # 弹窗"确认"
         ok_conf = False
         for sel in ['button:has-text("确认")', 'button:has-text("确 认")', 'text=确认']:
