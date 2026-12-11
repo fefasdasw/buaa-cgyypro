@@ -50,6 +50,20 @@ python payment_auto.py --school-pay-url "https://cashier.cc-pay.cn/cashier?id=<I
 - 真·自动扣款涉及资金，务必小额、遵守钱包限额与学校/支付机构规定，仅限本人正常预约。
 - 本仓库不内置任何他人账户/证书；`cashier_cookie`、`ecny_code`、`sso.passwd` 均需你本人填写。
 
+## 直接免密支付（自动化收银台，推荐；与你录屏一致）
+数字人民币钱包已开通"**免密支付 + 绑定银行卡**"时，可让脚本抢到后**自动打开 cc-pay 收银台并直接支付**：
+点"数币钱包支付"页签 → 点"招商银行钱包" → 弹窗点"确认" → **免密直接扣款** → 自动轮询到账。
+```yaml
+direct_pay: true
+direct_pay_wallet: '招商银行钱包'
+```
+- 与上面的"纯 HTTP 协议提交 `ecCode`(auto_pay)"二选一即可；`direct_pay` 更稳（用收银台页面本体的接口）。
+- 自动化失败会自动回退"官方付款入口"，并截图 `artifacts/daily/pay_debug.png` 便于排查。
+- 独立测试：
+  ```bat
+  python payment_browser.py --school-pay-url "https://cashier.cc-pay.cn/cashier?id=..&channel=BUAASSO" --wallet 招商银行钱包 --user 学号 --password 密码 --headed
+  ```
+
 ## 七、现状
 - 代码框架与协议调用已实现（`payment_auto.py` + `fast_api.order_pay/order_detail` + 抢到后自动付款分支，`auto_pay` 开关，失败回退官方入口）。
 - **真机验证**需在有真实订单时，用你的收银台会话/付款码测试（钱包授权无法由脚本代替）。
