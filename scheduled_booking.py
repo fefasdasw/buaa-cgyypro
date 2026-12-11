@@ -200,6 +200,37 @@ class BookingJob:
                             date=str(self.desired), slots=[(c['court'], c['start'], c['end']) for c in chosen],
                             payment_url=payment_url, amount=str(expected.fee) if expected else None,
                             phase='payment_qr', message='订单已生成，正在获取官方付款入口。')
+                if self.config.get('direct_pay'):
+                    try:
+                        from payment_browser import direct_pay as _direct_pay
+                        import os as _os2
+                        fc2 = self._fast_client
+                        pi = fc2.order_pay(data['tradeNo'])
+                        spurl = ((pi.get('data') or {}).get('schoolPayUrl')) or ''
+                        if not spurl:
+                            raise RuntimeError('order/pay 无 schoolPayUrl: %s' % json.dumps(pi, ensure_ascii=False)[:160])
+                        self.status('awaiting_payment', venue=venue, court=chosen[0]['court'], trade_no=data['tradeNo'],
+                                    message='订单已生成，自动打开收银台直接支付(数币钱包-免密)。')
+                        _ok, _msg = _direct_pay(base.page.context, spurl,
+                                                wallet_name=self.config.get('direct_pay_wallet', '招商银行钱包'),
+                                                user=self.config.get('account_username', ''),
+                                                password=(self.config.get('sso') or {}).get('passwd') or _os2.getenv('BUAA_SSO_PASSWORD', ''),
+                                                screenshot_path=str(self.state_path.parent / 'pay_debug.png'))
+                        for _ in range(40):
+                            try:
+                                _d = fc2.order_detail(data['tradeNo']); _ps = str((_d.get('data') or {}).get('payStatus'))
+                            except Exception:
+                                _ps = ''
+                            if _ps == '2':
+                                self.status('paid', message='场馆已确认付款成功，预约有效。')
+                                return True
+                            time.sleep(2)
+                        if _ok:
+                            self.status('paid', message='疑似支付完成(等待到账确认)。')
+                            return True
+                        raise RuntimeError('直接支付未完成: %s' % _msg)
+                    except Exception as _e:
+                        LOG.warning('自动直接支付失败，回退官方付款入口：%s', _e)
                 if self.config.get('auto_pay'):
                     try:
                         import os as _os
