@@ -40,8 +40,17 @@ def _keep_awake(enable: bool):
 def daily_config(config: dict, now: datetime | None = None) -> dict:
     now = (now or datetime.now(CHINA)).astimezone(CHINA)
     schedule = config.get('daily_schedule', {})
+    def _norm_time(s):
+        s = str(s).strip()
+        p = s.split(':')
+        if len(p) == 3:
+            try:
+                return "%02d:%02d:%02d" % (int(p[0]), int(p[1]), int(p[2]))
+            except ValueError:
+                return s
+        return s
     try:
-        times = [wall_time.fromisoformat(schedule.get(key, fallback)) for key, fallback in
+        times = [wall_time.fromisoformat(_norm_time(schedule.get(key, fallback))) for key, fallback in
                  [('login_at','06:05:00'),('release_at','07:00:00'),('stop_at','08:00:00')]]
         interval = int(schedule.get('keep_alive_seconds', 300))
     except (ValueError, TypeError, AttributeError) as error:
