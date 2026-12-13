@@ -89,6 +89,11 @@ It prints the site info, the number of free courts per time slot, and whether th
 - **"You have an unpaid order"**: cancel the unpaid order under "My Orders" first.
 - **Chinese garbling**: run in UTF-8 (scripts set `PYTHONUTF8=1`).
 
+## Auto-Payment (Digital RMB / e-CNY)
+After a successful booking the script can pay automatically with a digital RMB (e-CNY) wallet that has password-free payment enabled:
+- **Direct pay (recommended, automates the cashier page):** set `direct_pay: true` and `direct_pay_wallet: '招商银行钱包'`. It opens the cashier, selects "数币钱包支付 → 招商银行钱包 → 确认", pays password-free and confirms `payStatus=2` (verified end-to-end).
+- **Pure-HTTP protocol pay:** set `auto_pay: true` with an `ecny_code` (e-CNY payment code, scanned) — see [README_digital_rmb.md](README_digital_rmb.md).
+Requires password-free payment + a bound bank card in your e-CNY wallet. Any failure falls back to the official payment entry (no white-grab).
 ## Attribution & Disclaimer
 - Based on ykeon46/cgyy (credits and LICENSE retained); pure-API reference: wanghao6736/BH_CGYY (MIT).
 - For personal, legitimate on-campus booking and learning only; follow school rules. Do not use it for abusive/illegal booking or resale.
